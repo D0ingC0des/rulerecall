@@ -25,7 +25,7 @@ Lint and tests need no keys or database.
 | `MEKO_DATAPACK_ID` | CLI, review agent, benchmark, memory timeline |
 | `MEKO_API_URL` | `upload` only. Default `https://api.mekodata.ai/api/v1` |
 | `ANTHROPIC_API_KEY` | Review agent, benchmark |
-| `DATABASE_URL` | TaskAPI, benchmark, dashboard |
+| `DATABASE_URL` | TaskAPI, benchmark, dashboard, review agent and learnings (optional there) |
 | `PORT` | TaskAPI. Default 8787 |
 
 Options for a single part are on its own page: [review agent](review-agent.md#run-it) and [benchmark](benchmark.md#run-it).
@@ -50,7 +50,8 @@ Postgres on Supabase, schema `onecontext`. Migrations are in `supabase/migration
 |---|---|
 | `projects`, `tasks`, `comments` | TaskAPI. `comments` is there for benchmark task T01 |
 | `bench_tasks`, `bench_runs`, `rule_violations` | Benchmark |
-| `reviews`, `learnings_log` | Meant for review history. No code in this repository writes to them yet |
+| `reviews`, `learnings_log` | One row per PR review (verdict, source ids, conversation id, report hash) and the learning cycle (pending, promoted, private) |
+| `v_learning_cycle` | Counts of reviews and learnings by status, no text, for the dashboard |
 | `v_bench_summary` | View with averages per agent and mode |
 
 The apps connect with `onecontext_app`, a role limited to this schema. The migrations grant it some rights but do not create it, so a
@@ -65,7 +66,7 @@ transaction pooler.
 | `review.yml` | Pull requests that change `apps/taskapi/**` or `packages/review-agent/**` | Review against the team memory |
 | `memory-snapshot.yml` | Every 6 hours, or by hand | Refreshes the dashboard's timeline |
 
-GitHub secrets: `MEKO_API_KEY` and `ANTHROPIC_API_KEY`.
+GitHub secrets: `MEKO_API_KEY`, `ANTHROPIC_API_KEY` and `DATABASE_URL` (review records; the review runs without it).
 
 ## Contributing
 

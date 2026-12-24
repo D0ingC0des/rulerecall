@@ -48,3 +48,13 @@ export interface ToolResult {
 export interface ToolCaller {
   callTool(params: { name: string; arguments: Record<string, unknown> }): Promise<ToolResult>;
 }
+
+/** One conversation_add_message turn. Meko stores it as a span in the conversation's trace. */
+export interface TraceTurn {
+  input: string;
+  output: string;
+  /** 2–4 imperative sentences. */
+  plan?: string[];
+  reasoning?: string;
+  metadata?: Record<string, unknown>;
+}

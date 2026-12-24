@@ -27,6 +27,8 @@ jobs:
           MEKO_API_KEY: ${{ secrets.MEKO_API_KEY }}
           MEKO_DATAPACK_ID: d6065d5f-c144-41a4-aef2-62a1b6f9e641
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Role onecontext_app: records the review in onecontext.reviews. Without it the review still runs.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # A broken team rule fails the check, not only an error in the job.
           REVIEW_FAIL_ON_VIOLATION: '1'
         run: pnpm review --pr ${{ github.event.pull_request.number }}

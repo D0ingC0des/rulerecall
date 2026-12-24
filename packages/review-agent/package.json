@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
-    "@rulerecall/meko-client": "workspace:*"
+    "@rulerecall/meko-client": "workspace:*",
+    "postgres": "^4.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

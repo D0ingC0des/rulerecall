@@ -249,6 +249,18 @@ export function App({ initial }: { initial: Summary }): ReactElement {
         {timeline.length < 5 && <p className="empty-note">The timeline fills up as Claude Code, Codex and the review agent learn during the January benchmark.</p>}
       </section>
 
+      {data.learning?.[0] && (
+        <section className="card" id="learning-cycle">
+          <h2>Learning cycle</h2>
+          <p className="muted">Every pull request review is recorded with its sources and a decision trace in Meko. A 👍 on a review turns its problems into learnings; a person promotes them to every agent or keeps them private.</p>
+          <div className="tiles">
+            <Tile label="Reviews recorded" value={fmtInt(data.learning[0].reviews)} note={`${fmtInt(data.learning[0].reviews_with_history)} compared with the previous report, read back from Meko`} />
+            <Tile label="Learnings waiting" value={fmtInt(data.learning[0].pending)} note="saved from reviews or corrections, not shared yet" />
+            <Tile label="Shared with every agent" value={fmtInt(data.learning[0].promoted)} note={`promoted by a person · ${fmtInt(data.learning[0].private)} kept private`} />
+          </div>
+        </section>
+      )}
+
       <section className="card">
         <h2>Runs</h2>
         <p className="muted">Every run is a real agent session in a fresh worktree. Isolated runs link to the exact change the agent made. Each agent reports tokens its own way (Codex counts cached input, Claude Code's fresh tokens here leave it out), so compare modes within an agent, not agents with each other.</p>
