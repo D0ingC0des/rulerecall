@@ -61,6 +61,8 @@ Step by step: [Getting started](docs/getting-started.md).
 3. **Every agent writes to it.** Decisions and corrections are saved, so the next agent can find them.
 4. **Reviews cite it.** The review agent comments with the rule, file, line, problem and source.
 5. **A person decides.** A 👍 on a review marks its problems for saving as learnings. Someone promotes them or keeps them private.
+6. **Every review leaves a trace.** The verdict, the sources and the report are stored in Meko, and the next review of the same
+   pull request reads the last report back and says what was fixed.
 
 ## One file per agent, or one shared memory?
 
@@ -75,16 +77,20 @@ Step by step: [Getting started](docs/getting-started.md).
 
 ## How Meko is used
 
-| Feature | What for |
-|---|---|
-| **Datapack** | One workspace for standards, decisions and history |
-| **Knowledge base** | Style guide, conventions, ADRs and a generated FAQ |
-| **`context_search`** | One call across documents, memories and conversations |
-| **`knowledgebase_search`** | Learnings a person approved |
-| **Memories and learnings** | Decisions and corrections, shared after a person approves |
-| **Conversations and token tracking** | Each session can be traced, with its cost |
-| **Artifacts** | Each review report, stored whole |
-| **Self-learning** | Finding weak searches and proving a fix: one went from 0.738 to 0.843 |
+Every part of Meko the challenge names, and where RuleRecall uses it. Only what the code really does.
+
+| Meko part | What RuleRecall does with it | Where |
+|---|---|---|
+| **Datapack** | One workspace for standards, decisions and history, shared by every agent | `rulerecall init` |
+| **Knowledge base** | Style guide, conventions, 8 ADRs and a generated FAQ | `rulerecall upload` |
+| **Context search** | `context_search` and `knowledgebase_search` before any edit and in every review | Agent protocol, review agent |
+| **Memory** | `memory_add` for decisions and human corrections | Agents, `learnings add` |
+| **Learning** | 👍 on a review → pending learning → a person promotes it or keeps it private; each step logged in `learnings_log` | `learnings` CLI |
+| **Conversations** | One conversation per session or review, with token usage | Every agent, review agent |
+| **Decision tracing** | Each review writes one turn with the request, the sources it relied on (by id), its plan, the verdict and the report hash | Review agent |
+| **Artifacts** | Each review report stored whole with `artifact_put`; the next review of the same PR reads it back with `artifact_get` and says what was fixed | Review agent |
+| **Self-learning** | Finding weak searches and proving a fix: one went from 0.738 to 0.843 | By hand |
+| **Postgres in the context** | **Not used.** The Supabase database (`supabase/migrations`) holds the dashboard, benchmark and review records, not Meko context | — |
 
 Limits, endpoints and traps: [Meko integration](docs/meko.md).
 

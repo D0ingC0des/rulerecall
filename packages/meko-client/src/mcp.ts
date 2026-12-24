@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { QuotaGuard, type QuotaKind } from './quota.js';
 import { RateLimiter, withRetry } from './rate-limiter.js';
-import type { ContextSearchResult, KnowledgeHit, MemoryHit, TokenUsage, ToolCaller, ToolResult } from './types.js';
+import type { ContextSearchResult, KnowledgeHit, MemoryHit, TokenUsage, ToolCaller, ToolResult, TraceTurn } from './types.js';
 
 export class MekoToolError extends Error {
   constructor(public readonly tool: string, public readonly payload: unknown) {
@@ -86,8 +87,18 @@ export class MekoClient {
     return r.id;
   }
 
-  async conversationAddMessage(conversationId: string, role: 'user' | 'assistant', content: string): Promise<void> {
-    await this.call('conversation_add_message', { conversation_id: conversationId, agent_id: this.agentId, datapack_id: this.datapackId, role, content }, 'conversation_turn');
+  /** One turn of the decision trace: what was asked, what was answered, and optionally the plan and the reason. */
+  async conversationAddMessage(conversationId: string, turn: TraceTurn): Promise<void> {
+    await this.call('conversation_add_message', {
+      conversation_id: conversationId,
+      agent_id: this.agentId,
+      datapack_id: this.datapackId,
+      input: turn.input,
+      output: turn.output,
+      plan: turn.plan,
+      reasoning: turn.reasoning,
+      metadata: turn.metadata ? JSON.stringify(turn.metadata) : undefined,
+    }, 'conversation_turn');
   }
 
   async contextSearch(conversationId: string, query: string, limit = 8): Promise<ContextSearchResult> {
@@ -139,8 +150,17 @@ export class MekoClient {
     await this.call('track_token_usage', { conversation_id: conversationId, datapack_id: this.datapackId, ...u, total_tokens: u.total_tokens ?? u.input_tokens + u.output_tokens });
   }
 
-  async artifactPut(conversationId: string, filename: string, content: string, contentType = 'text/markdown'): Promise<unknown> {
-    return this.call('artifact_put', { conversation_id: conversationId, agent_id: this.agentId, datapack_id: this.datapackId, filename, content_type: contentType, content_base64: Buffer.from(content, 'utf8').toString('base64') });
+  /** Stores a file whole and returns its SHA-256, the key artifact_get reads it back by. Same bytes, same artifact. */
+  async artifactPut(conversationId: string, filename: string, content: string, contentType = 'text/markdown'): Promise<string> {
+    await this.call('artifact_put', { conversation_id: conversationId, agent_id: this.agentId, datapack_id: this.datapackId, filename, content_type: contentType, content_base64: Buffer.from(content, 'utf8').toString('base64') });
+    return createHash('sha256').update(content, 'utf8').digest('hex');
+  }
+
+  /** Reads back a small (< 1 MB) text artifact by its SHA-256. */
+  async artifactGet(conversationId: string, contentHash: string): Promise<string> {
+    const r = (await this.call('artifact_get', { conversation_id: conversationId, agent_id: this.agentId, datapack_id: this.datapackId, content_hash: contentHash })) as { content_base64?: string };
+    if (!r.content_base64) throw new MekoToolError('artifact_get', r);
+    return Buffer.from(r.content_base64, 'base64').toString('utf8');
   }
 
   quotaSnapshot(): ReturnType<QuotaGuard['snapshot']> {

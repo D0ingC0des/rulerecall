@@ -19,9 +19,28 @@
 | Promote or keep private | Learnings CLI | A person decides what is shared |
 | `conversation_create` | Every session | Groups calls and makes sessions traceable |
 | `track_token_usage` | Agents, review agent | Token cost per conversation |
-| `artifact_put` | Review agent | Stores each review report whole |
+| `artifact_put`, `artifact_get` | Review agent | Stores each review report whole; the next review of the same PR reads it back by its SHA-256 |
+| `conversation_add_message` | Review agent | One decision-trace turn per review |
 | `memory_get_all`, `memory_delete_by_id` | Benchmark | Removes what a run wrote |
 | Self-learning | By hand | Finds weak searches and replays them after a fix |
+
+Not used: **Postgres inside the context.** The Supabase database in `supabase/migrations` is RuleRecall's own store for the
+dashboard, the benchmark and the review records (`reviews`, `learnings_log`). It is not a Meko feature and is never sent to Meko.
+
+## Decision trace
+
+Each pull request review writes one `conversation_add_message` turn to its conversation (`review PR #<n>`):
+
+| Field | Content |
+|---|---|
+| `input` | The request and the files the diff touches |
+| `output` | The verdict, the broken rules with their files, and the summary |
+| `plan` | The three steps the reviewer took |
+| `reasoning` | How many team sources it relied on and which ADRs the violations cite |
+| `metadata` | Source ids (`memory:<id>`, `knowledge:<id>`), violations, tokens, model, the report's SHA-256 and the previous report's |
+
+Sources are stored by id, never by text. The same conversation id and report hash go into `onecontext.reviews`, so a row in the
+database leads to its trace and its report in Meko. It costs one conversation turn per review.
 
 ## Connection
 

@@ -3,8 +3,8 @@ import type postgres from 'postgres';
 
 type Sql = ReturnType<typeof postgres>;
 
-/** Runs the four summary queries one after another: pipelining them on one connection hangs behind Supabase's transaction pooler. */
-export async function loadSummary(s: Sql): Promise<Record<'byMode' | 'byTask' | 'byRule' | 'runs', unknown[]>> {
+/** Runs the summary queries one after another: pipelining them on one connection hangs behind Supabase's transaction pooler. */
+export async function loadSummary(s: Sql): Promise<Record<'byMode' | 'byTask' | 'byRule' | 'runs' | 'learning', unknown[]>> {
   const byMode = await s`select mode, agent, runs::int, avg_tokens::int, avg_violations::float, pct_tests_passed::float from onecontext.v_bench_summary order by agent, mode`;
   const byTask = await s`select r.task_id, t.title, replace(t.repo, 'onecontext/', 'rulerecall/') as repo, r.mode, round(avg(r.total_tokens))::int as avg_tokens, count(*)::int as runs
     from onecontext.bench_runs r join onecontext.bench_tasks t on t.id = r.task_id
@@ -16,5 +16,6 @@ export async function loadSummary(s: Sql): Promise<Record<'byMode' | 'byTask' | 
            r.isolated, r.meko_searches, r.patch_path, r.model, r.cache_read_tokens, r.rules_checked, r.rules_passed,
            (select count(*)::int from onecontext.rule_violations v where v.run_id = r.id) as violations
     from onecontext.bench_runs r where r.finished_at is not null order by r.finished_at desc limit 200`;
-  return { byMode: [...byMode], byTask: [...byTask], byRule: [...byRule], runs: [...runs] };
+  const learning = await s`select reviews, reviews_with_history, pending, promoted, private from onecontext.v_learning_cycle`;
+  return { byMode: [...byMode], byTask: [...byTask], byRule: [...byRule], runs: [...runs], learning: [...learning] };
 }

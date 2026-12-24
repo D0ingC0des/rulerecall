@@ -10,7 +10,11 @@ The review agent checks a pull request against the team's memory and cites its s
 4. Send both to Claude with a fixed answer format. Diffs over 60,000 characters are cut.
 5. Drop any violation whose rule id is not R01–R08.
 6. Check R08 in code: a change that adds a route without touching the tests is reported even if the model misses it.
-7. Post one comment, or update the earlier one. The report is also stored in Meko, with its token usage.
+7. If this pull request was reviewed before, read the last report back from Meko with `artifact_get` and add a line with what was
+   fixed, what is new and what is still open.
+8. Store the report in Meko with `artifact_put`, with its token usage, and write the decision trace (see [Meko integration](meko.md#decision-trace)).
+9. Record the review in `onecontext.reviews`: verdict, number of violations, source ids, tokens, model, conversation id and report hash.
+10. Post one comment, or update the earlier one.
 
 The comment lists each rule, file and line, problem and source.
 
@@ -32,8 +36,11 @@ pnpm review --pr 12 --dry      # prints instead of posting
 | `REVIEW_LLM=claude-cli` | no | Uses Claude Code headless instead of the API |
 | `CLAUDE_BIN` | no | Path to the Claude Code program |
 | `REVIEW_FAIL_ON_VIOLATION=1` | no | Exits with an error when a rule is broken |
+| `DATABASE_URL` | no | Role `onecontext_app`. Records reviews and learnings; without it they are skipped with a warning |
+| `LEARNINGS_DECIDED_BY` | no | Name saved with a promote or keep decision. Default: the system user |
 
-`--dry` only stops the comment. The search, the model call and the records in Meko still happen.
+`--dry` only stops the comment and the database record. The search, the model call and the records in Meko still happen.
+A database error never fails the review: it prints a warning.
 
 ## In CI
 
@@ -53,7 +60,8 @@ pnpm learnings promote <id...>      # share with every agent
 pnpm learnings keep <id...>         # keep private
 ```
 
-`harvest` does not check for repeats, so run it once per pull request.
+`harvest` does not check for repeats in Meko, so run it once per pull request. Each learning is also logged in
+`onecontext.learnings_log` as `pending`, and `promote` or `keep` sets its status, who decided and when.
 
 ## Use it with your own rules
 

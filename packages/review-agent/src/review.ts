@@ -109,12 +109,13 @@ export async function review(diff: string, deps: ReviewDeps): Promise<ReviewOutp
 
 export const COMMENT_MARKER = '<!-- onecontext-review -->';
 
-export function formatComment(out: ReviewOutput): string {
+/** sinceLine: the comparison with the previous report of the same PR, when there is one. */
+export function formatComment(out: ReviewOutput, sinceLine?: string): string {
   const head = out.verdict === 'approve' ? '✅ **RuleRecall review: approved**' : `❌ **RuleRecall review: ${out.violations.length} violation(s) of team standards**`;
   const rows = out.violations.map((v) => `| ${v.rule_id} | \`${v.file}${v.line ? `:${v.line}` : ''}\` | ${v.detail.replace(/\|/g, '\\|')} | ${v.memory_ref} |`);
   const table = rows.length ? `\n\n| Rule | Where | Problem | Source |\n|---|---|---|---|\n${rows.join('\n')}` : '';
   const sources = out.memoriesUsed.slice(0, 6).map((m) => `- ${m.kind}: ${m.text.replace(/\s+/g, ' ')}`).join('\n');
-  return `${COMMENT_MARKER}\n${head}\n\n${out.summary}${table}\n\n<details><summary>Team memory used (from Meko)</summary>\n\n${sources || '- none'}\n</details>\n\n<sub>${out.model} · ${out.usage.input_tokens + out.usage.output_tokens} tokens · 👍 this comment to save the fix as a team learning</sub>`;
+  return `${COMMENT_MARKER}\n${head}\n\n${out.summary}${sinceLine ? `\n\n${sinceLine}` : ''}${table}\n\n<details><summary>Team memory used (from Meko)</summary>\n\n${sources || '- none'}\n</details>\n\n<sub>${out.model} · ${out.usage.input_tokens + out.usage.output_tokens} tokens · 👍 this comment to save the fix as a team learning</sub>`;
 }
 
 /** Pull "| Rxx | where | problem | source |" rows back out of a review comment. */

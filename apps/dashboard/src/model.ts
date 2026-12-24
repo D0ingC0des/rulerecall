@@ -11,7 +11,9 @@ export interface RunRow { task_id: string; mode: Mode; agent: string; input_toke
   model?: string | null; cache_read_tokens?: number | null;
   /** Hidden team-rule checks on real-world tasks; null on taskapi tasks (scored by lint). */
   rules_checked?: number | null; rules_passed?: number | null }
-export interface Summary { byMode: ModeRow[]; byTask: TaskRow[]; byRule: RuleRow[]; runs: RunRow[] }
+/** Counts from onecontext.v_learning_cycle; absent in snapshots taken before 2026-12-24. */
+export interface LearningCycle { reviews: number; reviews_with_history: number; pending: number; promoted: number; private: number }
+export interface Summary { byMode: ModeRow[]; byTask: TaskRow[]; byRule: RuleRow[]; runs: RunRow[]; learning?: LearningCycle[] }
 
 export interface Headline {
   runs: number;
