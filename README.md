@@ -75,22 +75,54 @@ Step by step: [Getting started](docs/getting-started.md).
 | **What gets loaded** | The whole file, on every task | What the search returns for the task |
 | **Code review** | Needs its own copy of the rules | Cites the same memory |
 
+## One change, start to finish
+
+PR #58 went through every step:
+
+1. **Before editing**, the coding agent followed the protocol in its agent file: search the datapack first, then apply the
+   rules that come back.
+2. **On push**, the review agent read the diff, searched the team memory with `teamSearch` and posted its comment with the rules
+   it checked.
+3. **In Meko**, the review left a trace turn (request, source ids, plan, verdict) and the full report as an artifact.
+4. **On the next push**, the review agent read that report back with `artifact_get`, compared it and wrote what was fixed, added
+   or still open. Both runs are rows in `reviews`, the second with `previous_artifact_hash` set.
+5. **After merge**, a 👍 would turn its findings into pending learnings for a person to promote or keep private.
+
+The trace itself: [Decision trace](docs/meko.md).
+
 ## How Meko is used
 
 Every part of Meko the challenge names, and where RuleRecall uses it. Only what the code really does.
 
+```mermaid
+flowchart LR
+  ctx[context/ standards] -->|upload| dp[(Meko datapack)]
+  a1[Claude Code] <-->|search, memory_add| dp
+  a2[Codex / other agents] <-->|search, memory_add| dp
+  rv[Review agent] -->|teamSearch| dp
+  rv -->|trace turn + artifact_put| dp
+  rv -->|comment| pr[Pull request]
+  pr -->|thumbs up| lr[learnings harvest]
+  lr -->|pending| hu{Person}
+  hu -->|promote| dp
+  hu -->|keep private| pv[Private]
+```
+
 | Meko part | What RuleRecall does with it | Where |
 |---|---|---|
-| **Datapack** | One workspace for standards, decisions and history, shared by every agent | `rulerecall init` |
-| **Knowledge base** | Style guide, conventions, 8 ADRs and a generated FAQ | `rulerecall upload` |
-| **Context search** | `context_search` and `knowledgebase_search` before any edit and in every review | Agent protocol, review agent |
-| **Memory** | `memory_add` for decisions and human corrections | Agents, `learnings add` |
-| **Learning** | 👍 on a review → pending learning → a person promotes it or keeps it private; each step logged in `learnings_log` | `learnings` CLI |
-| **Conversations** | One conversation per session or review, with token usage | Every agent, review agent |
-| **Decision tracing** | Each review writes one turn with the request, the sources it relied on (by id), its plan, the verdict and the report hash | Review agent |
-| **Artifacts** | Each review report stored whole with `artifact_put`; the next review of the same PR reads it back with `artifact_get` and says what was fixed | Review agent |
-| **Self-learning** | Finding weak searches and proving a fix: one went from 0.738 to 0.843 | By hand |
-| **Postgres in the context** | **Not used.** The Supabase database (`supabase/migrations`) holds the dashboard, benchmark and review records, not Meko context | — |
+| **Datapack** | One workspace for standards, decisions and history, shared by every agent | [`packages/cli/src/init.mjs`](packages/cli/src/init.mjs) |
+| **Knowledge base** | Style guide, conventions, 8 ADRs and a generated FAQ | [`packages/cli/src/upload.mjs`](packages/cli/src/upload.mjs), [`faq.mjs`](packages/cli/src/faq.mjs) |
+| **Context search** | `context_search` and `knowledgebase_search` before any edit and in every review | Agent protocol in [`init.mjs`](packages/cli/src/init.mjs), [`review.ts`](packages/review-agent/src/review.ts) |
+| **Memory** | `memory_add` for decisions and human corrections | Agent protocol, [`learnings-cli.ts`](packages/review-agent/src/learnings-cli.ts) |
+| **Sharing and collaboration** | Each agent writes under its own `agent_id` (`claude_code:…`, `codex:…`, `review_agent:…`) into the same datapack; a promoted memory is read by every agent, and `teamSearch` brings promoted memories back even when `context_search` drops them | [`init.mjs`](packages/cli/src/init.mjs), [`mcp.ts`](packages/meko-client/src/mcp.ts) (`teamSearch`) |
+| **Learning** | 👍 on a review → pending learning → a person promotes it or keeps it private; each step logged in `learnings_log` | [`learnings-cli.ts`](packages/review-agent/src/learnings-cli.ts), [`store.ts`](packages/review-agent/src/store.ts) |
+| **Conversations** | One conversation per session or review, with token usage | Agent protocol, [`cli.ts`](packages/review-agent/src/cli.ts) |
+| **Decision tracing** | Each review writes one turn with the request, the sources it relied on (by id), its plan, the verdict and the report hash | [`trace.ts`](packages/review-agent/src/trace.ts) |
+| **Artifacts** | Each review report stored whole with `artifact_put`; the next review of the same PR reads it back with `artifact_get` and says what was fixed | [`cli.ts`](packages/review-agent/src/cli.ts), [`history.ts`](packages/review-agent/src/history.ts) |
+| **Self-learning** | Finding weak searches and proving a fix: one went from 0.738 to 0.843 | By hand, see [Meko integration](docs/meko.md) |
+| **Postgres in the context** | **Not used.** The Supabase database ([`supabase/migrations`](supabase/migrations)) holds the dashboard, benchmark and review records, not Meko context | — |
+
+Sharing a datapack with other Meko accounts (`datapack_share`) is not used yet.
 
 Limits, endpoints and traps: [Meko integration](docs/meko.md).
 
