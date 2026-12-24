@@ -42,6 +42,23 @@ Each pull request review writes one `conversation_add_message` turn to its conve
 Sources are stored by id, never by text. The same conversation id and report hash go into `onecontext.reviews`, so a row in the
 database leads to its trace and its report in Meko. It costs one conversation turn per review.
 
+Real example, the second review of PR #58 (conversation `4f8b4b5447674264becb76e558eb9f8d`, agent `review_agent:onecontext`):
+
+```json
+{
+  "input": "Review PR #58 against the team rules. Files: packages/review-agent/src/cli.ts, …",
+  "output": "Verdict: approve. No violations. The R01-R08 checklist applies to changes in apps/taskapi, and this PR touches none of it…",
+  "plan": ["Search the team memory for the rules this diff touches.", "Check every added line against the rules returned.", "Compare with the previous report read back from Meko."],
+  "reasoning": "Relied on 2 team sources (1 memories). 0 violation(s) cited no rule.",
+  "metadata": {
+    "sources": ["knowledge:268204f9-f980-5a3d-bcaf-6c6a9383f9b1", "memory:1ab47cc1-1fef-4829-9960-91af64c683e2"],
+    "artifact_sha256": "7969728dd93db9909b5bed2da387be8a3fbf7d7b94dcddbccc4f87ac76c11372",
+    "previous_artifact_sha256": "ef9b8acddbd00e0f50efcfdedd55ecec59636b7209c40d5ee51496c4cfecb05b",
+    "fixed_since_previous": []
+  }
+}
+```
+
 ## Connection
 
 - MCP: `https://mcp.mekodata.ai/mcp`, over Streamable HTTP
