@@ -1,5 +1,11 @@
 [
  {
+  "agent": "review_agent:onecontext",
+  "text": "User asked for a review of PR #58 against the team rules. The listed files span GitHub Actions, the dashboard, Meko client, review-agent package and tests, documentation, the pnpm lockfile, and a Supabase migration.",
+  "created_at": "2026-12-24T12:04:31.151099Z",
+  "state": "learning"
+ },
+ {
   "agent": "claude_code:onecontext",
   "text": "ADR-001 (TaskAPI): API errors must always be returned as JSON { code, message } with the correct HTTP status; handlers never throw raw errors.",
   "created_at": "2026-12-09T15:19:14.573527Z",
